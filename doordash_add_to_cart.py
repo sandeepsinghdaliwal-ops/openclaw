@@ -19,6 +19,7 @@ Optional customization:
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import time
 from dataclasses import dataclass
@@ -65,13 +66,17 @@ def open_restaurant(page: Page, restaurant_name: str) -> None:
     search.fill(restaurant_name)
     page.keyboard.press("Enter")
 
-    result = page.get_by_role("link", name=lambda n: n and restaurant_name.lower() in n.lower())
+    result = page.get_by_role(
+        "link", name=re.compile(re.escape(restaurant_name), re.IGNORECASE)
+    )
     result.first.wait_for(timeout=20000)
     result.first.click()
 
 
 def add_menu_item(page: Page, item_name: str, quantity: int) -> None:
-    item = page.get_by_role("button", name=lambda n: n and item_name.lower() in n.lower())
+    item = page.get_by_role(
+        "button", name=re.compile(re.escape(item_name), re.IGNORECASE)
+    )
     if item.count() == 0:
         # Some menus expose items as text + container click
         item = page.get_by_text(item_name, exact=False)
@@ -79,11 +84,15 @@ def add_menu_item(page: Page, item_name: str, quantity: int) -> None:
     item.first.wait_for(timeout=20000)
     item.first.click()
 
-    add_button = page.get_by_role("button", name=lambda n: n and "add to order" in n.lower())
+    add_button = page.get_by_role(
+        "button", name=re.compile("add to order", re.IGNORECASE)
+    )
     add_button.wait_for(timeout=20000)
 
     if quantity > 1:
-        plus = page.get_by_role("button", name=lambda n: n and "increase" in n.lower())
+        plus = page.get_by_role(
+            "button", name=re.compile("increase", re.IGNORECASE)
+        )
         for _ in range(quantity - 1):
             plus.click()
 
@@ -91,7 +100,9 @@ def add_menu_item(page: Page, item_name: str, quantity: int) -> None:
 
 
 def verify_cart(page: Page, item_name: str) -> None:
-    cart = page.get_by_role("button", name=lambda n: n and "view cart" in n.lower())
+    cart = page.get_by_role(
+        "button", name=re.compile("view cart", re.IGNORECASE)
+    )
     cart.wait_for(timeout=20000)
     cart.click()
 
